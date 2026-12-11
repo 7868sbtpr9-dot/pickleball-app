@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build core package
+        run: pnpm --filter @pickleball/core build
+
+      - name: Typecheck all packages
+        run: |
+          # expo-env.d.ts 由 Expo 本地生成且默认不提交，CI 里补一份再跑 tsc
+          test -f apps/mobile/expo-env.d.ts || printf '/// <reference types="expo/types" />\n' > apps/mobile/expo-env.d.ts
+          pnpm -r run typecheck
+
+      - name: Run tests
+        run: pnpm -r run test
+
+      - name: Lint mobile app
+        run: pnpm --filter mobile lint
