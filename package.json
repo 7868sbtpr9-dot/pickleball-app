@@ -1,0 +1,20 @@
+{
+  "name": "pickleball-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pickleball Training & Match App — 移动端匹克球训练与比赛辅助应用",
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "dev:api": "pnpm --filter @pickleball/api dev",
+    "dev:mobile": "pnpm --filter @pickleball/mobile start",
+    "dev:mobile:web": "pnpm --filter @pickleball/mobile web",
+    "test:core": "pnpm --filter @pickleball/core test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

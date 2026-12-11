@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070d18">
+<title>匹克球双打发球规则演示</title>
+<style>
+  :root{
+    --bg:#070d18;
+    --panel:#0d1728;
+    --line:rgba(150,180,226,.14);
+    --line-strong:rgba(150,180,226,.26);
+    --text:#e9f1ff;
+    --muted:#8ea2c0;
+    --muted-2:#6f84a3;
+    --accent:#d9f45b;
+    --accent-soft:rgba(217,244,91,.14);
+    --a:#4d8dff;
+    --b:#ff5c6c;
+    --court:#183253;
+    --kitchen:#11433d;
+    --good:#7ee2a8;
+    --warn:#ffd166;
+  }
+  *{box-sizing:border-box}
+  button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    min-height:100svh;
+    min-height:100dvh;
+    background:
+      radial-gradient(1100px 560px at 10% -12%, rgba(77,141,255,.18), transparent 60%),
+      radial-gradient(820px 480px at 102% 4%, rgba(255,92,108,.12), transparent 58%),
+      radial-gradient(760px 520px at 50% 112%, rgba(217,244,91,.05), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  body.modal-open{overflow:hidden}
+  .app{max-width:1560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(18px + env(safe-area-inset-left,0px))}
+
+  /* ---------- header ---------- */
+  .hero{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+  .hero-copy{min-width:0;flex:1 1 520px}
+  .eyebrow{font-size:10.5px;letter-spacing:.26em;font-weight:700;color:var(--accent);text-transform:uppercase}
+  h1{margin:6px 0 5px;font-size:clamp(22px,2.6vw,32px);line-height:1.14;letter-spacing:-.02em;font-weight:800}
+  .hero .sub{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+  .hero .sub b{color:var(--text);font-weight:600}
+  .hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:relative;z-index:30}
+  .rules-btn{
+    appearance:none;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);
+    color:var(--muted);padding:10px 14px;border-radius:12px;cursor:pointer;
+    font-family:inherit;font-size:12px;font-weight:700;transition:.2s;white-space:nowrap;
+  }
+  .rules-btn:hover{color:var(--text);background:rgba(255,255,255,.07);border-color:rgba(150,180,226,.4)}
+  .mode-switch{display:flex;gap:4px;padding:4px;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:15px;backdrop-filter:blur(8px)}
+  .mode-switch button{
+    appearance:none;border:0;background:transparent;color:var(--muted);
+    padding:9px 14px;border-radius:11px;cursor:pointer;text-align:left;
+    font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.12;transition:.2s;
+  }
+  .mode-switch button small{display:block;margin-top:3px;font-size:8.5px;font-weight:600;letter-spacing:.13em;opacity:.62;text-transform:uppercase}
+  .mode-switch button:hover{color:var(--text);background:rgba(255,255,255,.05)}
+  .mode-switch button.active{background:var(--accent);color:#121807;box-shadow:0 8px 24px rgba(217,244,91,.18)}
+  .mode-switch button.active small{opacity:.66}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+  @media(max-width:1080px){.layout{grid-template-columns:minmax(0,1fr) 310px}}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  /* keep the whole demo inside one desktop screen: court fills the space, controls stay visible */
+  @media(min-width:901px){
+    .app{height:100vh;display:flex;flex-direction:column}
+    .hero{flex:0 0 auto}
+    .layout{flex:1 1 auto;min-height:0;align-items:stretch}
+    .court-card{display:flex;flex-direction:column;min-height:0;height:100%}
+    .court-head,.status-line,.court-tip{flex:0 0 auto}
+    .court-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+    #court{width:100%;height:100%;max-width:100%;max-height:100%}
+    .side{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:2px;scrollbar-gutter:stable;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(150,180,226,.38) rgba(255,255,255,.04)}
+    .side::-webkit-scrollbar{width:8px}
+    .side::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:4px}
+    .side::-webkit-scrollbar-thumb{background:rgba(150,180,226,.38);border-radius:4px}
+    /* score + win buttons stay pinned while the rest of the side scrolls */
+    .score-card{flex:0 0 auto;padding:11px 12px}
+    .score-pin{
+      position:sticky;top:0;z-index:6;background:linear-gradient(180deg,rgba(20,34,56,.99),rgba(14,26,45,.99));
+      padding-bottom:6px;border-bottom:1px solid var(--line);box-shadow:0 10px 18px rgba(5,10,18,.5);
+    }
+    .score-tile{padding:7px 10px}
+    .score-number{font-size:32px;margin:3px 0 2px}
+    .call-box{margin-top:8px;padding:6px 8px}
+    .call-text{font-size:18px}
+    .call-legend{margin-top:1px;font-size:9px}
+    .server-box{margin-top:7px;padding:6px 8px}
+    .server-pill{width:30px;height:30px;font-size:11px}
+    .position-note{margin-top:6px;padding:5px 9px}
+    .rule-note{margin-top:7px;padding:6px 10px;font-size:9.8px;line-height:1.45}
+    .rotation{margin-top:7px;padding:5px}
+    .court-tools{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+    .log-card{flex:0 0 auto}
+  }
+  @media(min-width:901px) and (max-height:760px){
+    .hero{margin-bottom:5px;gap:12px}
+    .hero .eyebrow,.hero .sub{display:none}
+    h1{margin:0;font-size:22px}
+    .court-head{padding-bottom:4px}
+    .status-line{margin-bottom:5px;padding:5px 10px;min-height:28px;font-size:11px}
+  }
+  .panel{background:linear-gradient(180deg,rgba(20,34,56,.92),rgba(11,20,35,.96));border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.26)}
+
+  /* ---------- court card ---------- */
+  .court-card{position:relative;padding:11px 12px 10px;overflow:hidden}
+  .court-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 2px 5px}
+  .head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stack-btn{
+    appearance:none;display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 10px;
+    border-radius:999px;border:1px solid rgba(217,244,91,.58);background:rgba(217,244,91,.9);
+    color:#121807;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;
+    transition:.2s;white-space:nowrap;box-shadow:0 6px 18px rgba(217,244,91,.16);
+  }
+  .stack-btn b{font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(0,0,0,.18);color:#121807;font-weight:800}
+  .stack-btn:hover{background:var(--accent);border-color:transparent;color:#111807}
+  .stack-btn[aria-pressed="true"]{background:var(--accent);border-color:transparent;color:#121807;box-shadow:0 6px 18px rgba(217,244,91,.18)}
+  .stack-btn[aria-pressed="true"] b{background:rgba(0,0,0,.16);color:#121807}
+  .chip{display:inline-flex;align-items:center;gap:7px;height:25px;padding:0 10px;border-radius:999px;border:1px solid rgba(217,244,91,.28);background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;letter-spacing:.06em}
+  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .legend{display:flex;align-items:center;gap:12px;font-size:10.5px;color:var(--muted);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .dot.a{background:var(--a);box-shadow:0 0 8px rgba(77,141,255,.6)}
+  .dot.b{background:var(--b);box-shadow:0 0 8px rgba(255,92,108,.6)}
+  .dot.serve{background:var(--accent);box-shadow:0 0 8px rgba(217,244,91,.7)}
+  .status-line{display:flex;align-items:center;gap:8px;margin:0 2px 6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.028);font-size:11.5px;color:var(--muted);line-height:1.35;min-height:30px}
+  .court-tip{flex:0 0 46px;height:46px;display:flex;align-items:center;margin:0 2px 8px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.028);font-size:10.5px;line-height:1.5;color:var(--muted);overflow:hidden}
+  .hero .court-tip{max-width:760px;margin:7px 0 0;flex:none}
+  .court-tip b{color:var(--text);font-weight:700}
+  .court-tip.stack-on{border-color:rgba(217,244,91,.3);background:var(--accent-soft);color:#cfe0a6}
+  .court-tip.stack-on b{color:var(--accent)}
+  .status-line .pulse{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(126,226,168,.5);animation:statusPulse 2s infinite}
+  .status-line.over .pulse{background:var(--accent);animation:none;box-shadow:0 0 12px var(--accent)}
+  @keyframes statusPulse{0%{box-shadow:0 0 0 0 rgba(126,226,168,.45)}70%{box-shadow:0 0 0 7px rgba(126,226,168,0)}100%{box-shadow:0 0 0 0 rgba(126,226,168,0)}}
+  .court-stage{display:flex;align-items:center;justify-content:center;position:relative}
+  #court{width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px;overflow:visible}
+  .serve-start{
+    position:absolute;left:50%;top:50%;z-index:8;
+    width:104px;height:104px;border:0;border-radius:50%;
+    background:var(--accent);color:#101807;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-family:inherit;transform:translate(-50%,-50%);
+    box-shadow:0 18px 45px rgba(0,0,0,.5),0 0 0 9px rgba(217,244,91,.09);
+    transition:transform .18s,opacity .2s,box-shadow .18s;
+  }
+  .serve-start:hover{transform:translate(-50%,-50%) scale(1.05);box-shadow:0 20px 50px rgba(0,0,0,.55),0 0 0 12px rgba(217,244,91,.12)}
+  .serve-start:active{transform:translate(-50%,-50%) scale(.98)}
+  .serve-start::after{content:"";position:absolute;inset:-9px;border:1px solid rgba(217,244,91,.42);border-radius:50%;animation:servePulse 2.2s ease-out infinite;pointer-events:none}
+  .serve-start-label{font-size:22px;font-weight:800;letter-spacing:.06em;line-height:1}
+  .serve-start-sub{font-size:9px;font-weight:700;letter-spacing:.08em;color:rgba(16,24,7,.62)}
+  .serve-start.is-hidden{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.9)}
+  @keyframes servePulse{0%{transform:scale(.92);opacity:.7}70%{transform:scale(1.16);opacity:0}100%{opacity:0}}
+  @media(max-width:480px){
+    .serve-start{width:84px;height:84px}
+    .serve-start-label{font-size:19px}
+    .serve-start-sub{font-size:8px}
+  }
+
+  .zone-label{fill:rgba(226,238,255,.42);font-size:10px;letter-spacing:.1em;font-weight:600}
+  .box-label{fill:rgba(226,238,255,.22);font-size:11px;letter-spacing:.2em;font-weight:700}
+  .target-label{fill:var(--accent);font-size:10px;letter-spacing:.14em;font-weight:700;transition:opacity .3s}
+  .net-label{fill:#dbe8ff;font-size:10px;letter-spacing:.28em;font-weight:700}
+  #targetBox{transition:opacity .35s}
+  #servePath{transition:opacity .35s}
+  #ball{transition:opacity .3s}
+  #landing{transition:opacity .1s}
+
+  .player .body{stroke:#07101d;stroke-width:4}
+  .player[data-team="0"] .body{fill:var(--a)}
+  .player[data-team="1"] .body{fill:var(--b)}
+  .player .num{fill:#fff;font-size:15px;font-weight:800;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}
+  .player .halo{fill:var(--a);opacity:0;transition:opacity .3s}
+  .player[data-team="1"] .halo{fill:var(--b)}
+  .player.is-server .halo{opacity:.32;animation:haloPulse 1.8s ease-in-out infinite}
+  @keyframes haloPulse{0%,100%{opacity:.24}50%{opacity:.5}}
+  .player .recv-ring{fill:none;stroke:var(--warn);stroke-width:2.2;stroke-dasharray:5 5;opacity:0;transition:opacity .3s}
+  .player.is-receiver .recv-ring{opacity:.95;animation:ringSpin 14s linear infinite}
+  @keyframes ringSpin{to{stroke-dashoffset:-200}}
+  .player .role{opacity:0;transition:opacity .25s}
+  .player .role rect{fill:var(--accent)}
+  .player .role text{fill:#111807;font-size:10px;font-weight:800;letter-spacing:.08em;dominant-baseline:central}
+  .player.is-server .role{opacity:1}
+  .player.is-receiver .role{opacity:1}
+  .player.is-receiver .role rect{fill:rgba(8,14,26,.92);stroke:var(--warn);stroke-width:1.2}
+  .player.is-receiver .role text{fill:var(--warn)}
+  .player.is-front .role{opacity:1}
+  .player.is-front .role rect{fill:rgba(8,14,26,.9);stroke:rgba(150,180,226,.45);stroke-width:1.2}
+  .player.is-front .role text{fill:var(--muted)}
+
+  /* ---------- compact win buttons under the court, one per side ---------- */
+  .court-actions{display:flex;justify-content:space-evenly;gap:8px;margin-top:6px;flex:0 0 auto}
+  .court-actions .btn{
+    flex:0 1 170px;padding:6px 10px;min-width:0;min-height:40px;border-radius:10px;text-align:center;
+    display:flex;align-items:center;justify-content:center;
+    color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.5);
+  }
+  .court-actions .btn:disabled{opacity:.55;color:#f8fbff}
+  .court-actions .btn .btn-kicker,.court-actions .btn .btn-hint,.court-actions .btn kbd{display:none}
+  .court-actions .btn strong{display:block;font-size:11.5px;margin:0;white-space:nowrap;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  #btnTeamA{background:linear-gradient(180deg,rgba(77,141,255,.72),rgba(32,78,158,.8));border-color:rgba(153,194,255,.9);box-shadow:0 5px 16px rgba(0,0,0,.35)}
+  #btnTeamB{background:linear-gradient(180deg,rgba(255,92,108,.72),rgba(158,38,52,.82));border-color:rgba(255,178,187,.9);box-shadow:0 5px 16px rgba(0,0,0,.35)}
+  #btnTeamA:hover{background:linear-gradient(180deg,rgba(96,157,255,.9),rgba(42,94,184,.95));border-color:#d5e4ff}
+  #btnTeamB:hover{background:linear-gradient(180deg,rgba(255,112,126,.9),rgba(183,48,64,.95));border-color:#ffe0e4}
+  @media(max-width:480px){
+    .court-actions .btn{flex-basis:150px;padding:5px 8px}
+    .court-actions .btn strong{font-size:11px}
+  }
+  .court-tools{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}
+  .shortcut-hint{margin-left:auto;font-size:9px;color:var(--muted-2);letter-spacing:.02em;white-space:nowrap}
+  .shortcut-hint b{color:var(--muted);font-weight:700}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    appearance:none;font-family:inherit;color:var(--text);
+    border:1px solid var(--line-strong);background:rgba(255,255,255,.04);
+    border-radius:13px;padding:10px 13px;cursor:pointer;text-align:left;
+    transition:transform .18s,background .18s,border-color .18s,opacity .18s;
+    position:relative;
+  }
+  .btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.07);border-color:rgba(150,180,226,.4)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  .btn-serve{background:var(--accent);border-color:transparent;color:#111807;box-shadow:0 10px 28px rgba(217,244,91,.15)}
+  .btn-serve:hover{background:#e4fb70;border-color:transparent}
+  .btn-serve .btn-kicker,.btn-serve .btn-hint{color:rgba(17,24,7,.62)}
+  .btn-kicker{display:block;font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .btn strong{display:block;font-size:15px;font-weight:800;margin:2px 0 2px;letter-spacing:-.01em}
+  .btn-hint{display:block;font-size:10px;font-weight:500;color:var(--muted);line-height:1.3}
+  .btn kbd{position:absolute;top:9px;right:9px;font-family:inherit;font-size:9px;font-weight:700;color:var(--muted-2);background:rgba(0,0,0,.14);border:1px solid rgba(0,0,0,.12);border-radius:5px;padding:2px 5px;line-height:1}
+  .btn-serve kbd{color:rgba(17,24,7,.55);background:rgba(0,0,0,.08);border-color:rgba(0,0,0,.08)}
+  .btn.ghost{padding:7px 11px;text-align:center;font-size:11px;font-weight:600;color:var(--muted);border-radius:9px}
+  .court-tools .btn.ghost{border:1px solid rgba(233,241,255,.38);background:rgba(255,255,255,.065);color:var(--text)}
+  .court-tools #btnReset{border-color:rgba(217,244,91,.58);color:var(--accent)}
+  #btnStackSummary{border-color:rgba(217,244,91,.58);color:var(--accent);background:rgba(217,244,91,.12)}
+  .btn.ghost:hover{color:var(--text)}
+  .btn.ghost kbd{display:none}
+
+  /* ---------- side column ---------- */
+  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .score-card{padding:14px;flex:0 0 auto}
+  .log-card{flex:0 0 auto}
+  .score-top{display:grid;grid-template-columns:1fr 16px 1fr;align-items:center;gap:6px}
+  .score-tile{position:relative;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);transition:.25s}
+  .score-tile .tile-head{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+  .score-tile .tile-head i{width:7px;height:7px;border-radius:50%;display:block}
+  .score-tile.a .tile-head i{background:var(--a)}
+  .score-tile.b .tile-head i{background:var(--b)}
+  .score-number{font-size:46px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:6px 0 4px}
+  .score-tile.a .score-number{color:var(--a)}
+  .score-tile.b .score-number{color:var(--b)}
+  .tile-foot{font-size:10px;color:var(--muted-2);font-weight:600;letter-spacing:.06em}
+  .score-tile.serving{border-color:rgba(217,244,91,.5);background:linear-gradient(180deg,rgba(217,244,91,.09),rgba(255,255,255,.02));box-shadow:0 0 0 1px rgba(217,244,91,.12),0 10px 30px rgba(217,244,91,.07)}
+  .score-tile.serving .tile-foot{color:var(--accent)}
+  .score-divider{text-align:center;font-size:20px;font-weight:800;color:var(--muted-2)}
+  .call-box{margin-top:10px;padding:10px 9px;border:1px dashed rgba(217,244,91,.24);border-radius:11px;background:rgba(217,244,91,.045);text-align:center}
+  .call-text{font-size:23px;font-weight:800;letter-spacing:.09em;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.2}
+  .call-legend{margin-top:2px;font-size:9.5px;color:var(--muted);letter-spacing:.1em;font-weight:600}
+  .server-box{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
+  .server-pill{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#111807;font-weight:800;font-size:13px;box-shadow:0 0 0 4px rgba(217,244,91,.12)}
+  .server-main{min-width:0;flex:1}
+  .server-title{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .server-meta{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .turn-points{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--accent);padding:4px 7px;border-radius:7px;background:var(--accent-soft);border:1px solid rgba(217,244,91,.18);white-space:nowrap}
+  .rule-note{margin-top:10px;padding:9px 11px;border-left:2px solid rgba(217,244,91,.5);background:rgba(255,255,255,.02);border-radius:0 8px 8px 0;font-size:10.5px;line-height:1.6;color:var(--muted)}
+  .rule-note b{color:var(--text);font-weight:600}
+  .position-note{margin-top:8px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025);font-size:10px;line-height:1.5;color:var(--muted)}
+  .position-note b{color:var(--text);font-weight:700}
+  .position-note.stack-on{border-color:rgba(217,244,91,.32);background:var(--accent-soft);color:#cfe0a6}
+  .position-note.stack-on b{color:var(--accent)}
+
+  .rotation{display:flex;align-items:center;gap:5px;margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+  .rot-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px;border-radius:8px;border:1px solid transparent;transition:.25s;min-width:0}
+  .rot-item span{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:rgba(255,255,255,.07);font-size:9px;font-weight:800;color:var(--muted)}
+  .rot-item b{font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .rot-item small{font-size:8px;color:var(--muted-2);white-space:nowrap}
+  .rot-item.active{border-color:rgba(217,244,91,.32);background:var(--accent-soft)}
+  .rot-item.active span{background:var(--accent);color:#111807}
+  .rot-item.active b{color:var(--accent)}
+  .rot-arrow{flex:0 0 auto;color:var(--muted-2);font-size:11px}
+  .rally-note{display:none;margin-top:10px;padding:9px 11px;border:1px solid rgba(77,141,255,.24);border-radius:11px;background:rgba(77,141,255,.08);font-size:10.2px;line-height:1.55;color:#b9cdf0}
+  .rally-note b{color:var(--accent);font-weight:700}
+  body.rally-mode .rotation{display:none}
+  body.rally-mode .rally-note{display:block}
+
+  /* ---------- log ---------- */
+  .log-card{padding:12px 14px}
+  .panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:9px}
+  .log-count{font-size:9.5px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);letter-spacing:0}
+  .log{display:flex;flex-direction:column;gap:8px;max-height:180px;overflow:auto;padding-right:3px}
+  .log::-webkit-scrollbar{width:5px}
+  .log::-webkit-scrollbar-thumb{background:rgba(150,180,226,.2);border-radius:3px}
+  .log-item{display:flex;gap:8px;font-size:11px;line-height:1.5;color:var(--muted);animation:logIn .3s ease both}
+  @keyframes logIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  .log-item .log-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--muted-2);margin-top:5px}
+  .log-item strong{color:var(--text);font-weight:700}
+  .log-item.point .log-dot{background:var(--accent);box-shadow:0 0 8px rgba(217,244,91,.5)}
+  .log-item.fault .log-dot{background:var(--warn)}
+  .log-item.sideout .log-dot{background:var(--a)}
+  .log-item.game .log-dot{background:var(--good);box-shadow:0 0 8px rgba(126,226,168,.6)}
+  .log-item.mode .log-dot{background:var(--b)}
+  .log-item.start .log-dot{background:var(--muted)}
+
+  /* ---------- game over ---------- */
+  .game-over{position:absolute;inset:0;display:none;place-items:center;padding:20px;background:rgba(5,10,18,.76);backdrop-filter:blur(6px);z-index:10;border-radius:18px}
+  .game-over.show{display:grid}
+  .go-card{width:min(310px,90%);padding:24px 20px;text-align:center;border:1px solid rgba(217,244,91,.3);border-radius:17px;background:linear-gradient(180deg,rgba(26,42,66,.98),rgba(12,22,38,.99));box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .go-eyebrow{font-size:9.5px;letter-spacing:.28em;color:var(--accent);font-weight:800}
+  .go-title{margin-top:8px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+  .go-score{margin:7px 0 16px;font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);letter-spacing:.04em}
+  .go-card .btn{width:100%;text-align:center;padding:11px;font-weight:800;background:var(--accent);border-color:transparent;color:#111807}
+
+  /* ---------- rules dialog ---------- */
+  .rules-dialog{
+    width:min(1040px,94vw);max-height:88vh;padding:0;border:1px solid var(--line-strong);
+    border-radius:20px;background:linear-gradient(180deg,#122038,#0a1424);color:var(--text);
+    box-shadow:0 40px 110px rgba(0,0,0,.62);overflow:hidden;
+  }
+  .rules-dialog::backdrop{background:rgba(3,8,16,.72);backdrop-filter:blur(6px)}
+  .dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:17px 20px;border-bottom:1px solid var(--line);background:rgba(18,32,56,.98);position:sticky;top:0;z-index:2}
+  .dialog-head h2{margin:5px 0 0;font-size:18px;letter-spacing:-.01em;font-weight:800}
+  .dialog-close{
+    appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);
+    width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:20px;line-height:1;
+    display:grid;place-items:center;transition:.2s;font-family:inherit;
+  }
+  .dialog-close:hover{color:var(--text);background:rgba(255,255,255,.09);border-color:var(--line-strong)}
+  .dialog-body{padding:18px 20px 22px;overflow:auto;max-height:calc(88vh - 80px)}
+  .dialog-body .rules-head{margin-bottom:10px}
+  .rules-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .rules-head h2{margin:0;font-size:15px;letter-spacing:-.01em;font-weight:800}
+  .rules-head span{font-size:10.5px;color:var(--muted)}
+  .rules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:1000px){.rules-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.rules-grid{grid-template-columns:1fr}}
+  .rule-card{padding:12px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.012))}
+  .rule-card .num{font-size:9.5px;font-weight:800;letter-spacing:.16em;color:var(--accent)}
+  .rule-card h3{margin:5px 0 4px;font-size:12px;font-weight:700}
+  .rule-card p{margin:0;font-size:10.5px;line-height:1.55;color:var(--muted)}
+  .rule-card p b{color:#cfe0f8;font-weight:600}
+  .compare{margin-top:14px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:rgba(255,255,255,.02)}
+  .compare-head{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .compare-head h2{margin:0;font-size:14px;font-weight:800}
+  .compare-head span{font-size:10px;color:var(--muted)}
+  .table-wrap{overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:11px;min-width:600px}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid rgba(150,180,226,.08);vertical-align:top;line-height:1.5}
+  th{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;background:rgba(255,255,255,.025)}
+  th:nth-child(2){color:var(--a)}
+  th:nth-child(3){color:var(--b)}
+  td:first-child{color:var(--muted);font-weight:600;white-space:nowrap}
+  td:nth-child(2){color:#cfe0f8}
+  td:nth-child(3){color:#ffd0d6}
+  tr:last-child td{border-bottom:none}
+  .dialog-foot{margin-top:14px;font-size:10px;color:var(--muted-2);line-height:1.7;text-align:center}
+  .dialog-foot b{color:var(--muted);font-weight:600}
+
+  @media(max-width:620px){
+    .app{padding:calc(16px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px))}
+    .hero{gap:12px}
+    .hero .sub{font-size:11px}
+    .mode-switch button{padding:8px 11px;font-size:11.5px}
+    .rules-btn{padding:9px 12px}
+    .score-number{font-size:40px}
+    .call-text{font-size:21px}
+  }
+
+  /* ---------- phone landscape: one-screen court ---------- */
+  @media (orientation:landscape) and (max-height:560px){
+    body{overflow:hidden}
+    .app{max-width:none;height:100vh;height:100svh;height:100dvh;padding:calc(4px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:3px}
+    .hero{flex:0 0 auto;margin:0;gap:8px;flex-wrap:nowrap;align-items:center}
+    .hero .eyebrow,.hero .sub{display:none}
+    .hero-copy{flex:1 1 auto}
+    .hero .court-tip{height:22px;flex:none;margin:2px 0 0;padding:1px 7px;font-size:9px;line-height:1.2;max-width:none;white-space:nowrap}
+    h1{margin:0;font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hero-actions{gap:5px;flex-wrap:nowrap}
+    .rules-btn{padding:6px 9px;font-size:10px;border-radius:8px}
+    .mode-switch{padding:3px;border-radius:10px}
+    .mode-switch button{padding:5px 8px;font-size:10.5px;border-radius:8px;line-height:1.05}
+    .mode-switch button small{display:none}
+    .layout{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px;align-items:stretch}
+    .court-card{height:100%;min-height:0;display:flex;flex-direction:column;padding:4px 5px;border-radius:12px;overflow:hidden}
+    .court-head{display:none}
+    .stack-btn{padding:4px 7px;font-size:9px;gap:4px}
+    .stack-btn b{font-size:9px}
+    .status-line{display:none}
+    .court-tip{height:22px;flex:none}
+    .court-stage{flex:1 1 auto;min-height:0;overflow:hidden;position:relative}
+    #court{width:100%;height:100%;max-width:100%;max-height:100%}
+    .serve-start{width:84px;height:84px}
+    .serve-start-label{font-size:19px}
+    .serve-start-sub{font-size:8px}
+    .court-actions{gap:6px;margin-top:4px}
+    .court-actions .btn{flex-basis:160px;padding:5px 8px;min-height:40px;border-radius:9px}
+    .court-actions .btn strong{font-size:11.5px}
+    .court-tools{flex:0 0 auto;margin-top:4px;padding-top:4px;gap:6px}
+    .court-tools .btn.ghost{padding:6px 10px;font-size:10.5px;border-radius:8px}
+    .shortcut-hint{display:none}
+    .side{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0}
+    .side .log-card{display:none}
+    .side .rotation{display:none}
+    .side .rule-note{display:none}
+    .side .score-card{padding:8px;border-radius:12px}
+    .score-tile{padding:4px 5px;border-radius:9px}
+    .tile-head{font-size:8.5px}
+    .score-number{font-size:26px;margin:2px 0}
+    .tile-foot{font-size:8px}
+    .score-divider{font-size:14px}
+    .call-box{margin-top:5px;padding:4px 5px}
+    .call-text{font-size:14px}
+    .call-legend{font-size:8px;line-height:1.2}
+    .server-box{margin-top:5px;padding:4px 5px;gap:5px}
+    .server-pill{width:24px;height:24px;font-size:9px}
+    .server-title{font-size:9px;line-height:1.25}
+    .server-meta{font-size:8px;line-height:1.25}
+    .turn-points{font-size:8px;padding:2px 5px}
+    .position-note{font-size:8.5px;line-height:1.4;padding:4px 6px;margin-top:5px}
+    .score-pin{padding-bottom:4px}
+  }
+
+  /* ---------- portrait rotate hint ---------- */
+  .rotate-hint{display:none}
+  .rotate-card{max-width:320px;text-align:center}
+  .rotate-icon svg{width:92px;height:92px;display:block;margin:0 auto 10px}
+  .rotate-card strong{display:block;font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .rotate-card p{margin:8px 0 18px;color:var(--muted);font-size:12.5px;line-height:1.65}
+  .rotate-card button{
+    appearance:none;border:1px solid var(--line-strong);background:rgba(255,255,255,.05);
+    color:var(--muted);font-family:inherit;font-size:12px;font-weight:700;
+    padding:10px 16px;border-radius:11px;cursor:pointer;transition:.2s;
+  }
+  .rotate-card button:hover{color:var(--text);background:rgba(255,255,255,.08)}
+  @media (max-width:900px) and (orientation:portrait){
+    .rotate-hint{
+      display:flex;position:fixed;inset:0;z-index:200;
+      align-items:center;justify-content:center;padding:24px;
+      background:rgba(4,9,17,.97);
+    }
+    body.portrait-dismissed .rotate-hint{display:none}
+  }
+  .fs-tip{
+    position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+    z-index:400;display:none;align-items:flex-start;gap:10px;
+    width:min(560px,calc(100vw - 28px));padding:11px 13px;
+    border:1px solid var(--line-strong);border-radius:12px;background:#101d33;
+    color:var(--text);font-size:12px;line-height:1.6;text-align:left;
+    box-shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  .fs-tip.show{display:flex}
+  .fs-tip b{color:var(--accent)}
+  .fs-tip button{
+    appearance:none;flex:0 0 auto;border:1px solid var(--line-strong);background:rgba(255,255,255,.06);
+    color:var(--text);font-family:inherit;font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;
+  }
+  .stack-summary-btn,.stack-summary{display:none}
+  body.stack-on .stack-summary-btn{display:inline-flex}
+  /* rally scoring: fixed positions, no stacking option at all */
+  body.rally-mode .stack-btn,
+  body.rally-mode .stack-summary-btn,
+  body.rally-mode .stack-summary,
+  body.rally-mode .stack-hint{display:none!important}
+  .stack-summary{
+    position:fixed;right:calc(10px + env(safe-area-inset-right,0px));
+    bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:61;
+    width:min(310px,calc(100vw - 20px));padding:10px 12px;
+    border:1px solid rgba(217,244,91,.38);border-radius:11px;
+    background:#101d33;color:var(--text);font-size:11px;line-height:1.65;
+    box-shadow:0 16px 40px rgba(0,0,0,.55);
+  }
+  .stack-summary.show{display:block}
+  .ss-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
+  .ss-head b{color:var(--accent);font-size:11.5px}
+  .ss-close{
+    appearance:none;border:0;background:transparent;color:var(--muted);
+    font-family:inherit;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;
+  }
+  .stack-summary p{margin:0;color:var(--muted)}
+  @supports (-webkit-touch-callout:none){
+    .hero-actions button{min-height:40px}
+  }
+</style>
+</head>
+<body class="stack-on">
+<div class="app">
+  <header class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">Pickleball · Doubles Rules</div>
+      <h1>匹克球双打发球规则演示</h1>
+      <div class="court-tip stack-on" id="positionNote"><b>固定场：</b>A2/B2 左，A1/B1 右；首球发球方不叠位，接发按需。</div>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="rules-btn" id="btnRules" aria-haspopup="dialog">规则说明</button>
+      <button type="button" class="rules-btn fs-btn" id="btnFullscreen" title="全屏显示；iPhone 可通过“添加到主屏幕”实现无地址栏全屏">全屏</button>
+      <button type="button" class="stack-btn" id="btnStack" aria-pressed="true" title="按需叠位：发球或接发球员被迫在非固定侧时才启用；已在固定侧时不叠位。首球发球方不叠位">叠位 <b id="stackState">开</b></button>
+      <div class="mode-switch" role="tablist" aria-label="选择目标分">
+        <button type="button" data-target="11" class="active">11 分<small>标准</small></button>
+        <button type="button" data-target="21">21 分<small>娱乐</small></button>
+      </div>
+      <div class="mode-switch" role="tablist" aria-label="选择计分制">
+        <button type="button" data-mode="sideout" class="active">发球得分制<small>Side-out scoring</small></button>
+        <button type="button" data-mode="rally">直接得分制<small>Rally scoring</small></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ================= COURT ================= -->
+    <section class="panel court-card">
+      <div class="court-head">
+        <span class="chip" id="modeChip">发球得分制</span>
+        <span class="chip" id="targetChip">11 分</span>
+        <div class="head-right">
+          <div class="legend">
+            <span><i class="dot a"></i>蓝队</span>
+            <span><i class="dot b"></i>红队</span>
+            <span><i class="dot serve"></i>发球 / 有效落点</span>
+          </div>
+        </div>
+      </div>
+      <div class="status-line" id="statusLine">
+        <span class="pulse"></span>
+        <span id="statusText">蓝队发球 · A1（第 2 发球员）· 从右场发球</span>
+      </div>
+      <div class="court-stage">
+      <svg id="court" viewBox="0 70 800 364" role="img" aria-label="双打场地与发球站位示意">
+        <defs>
+          <linearGradient id="courtGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1b3a60"/>
+            <stop offset="1" stop-color="#142b49"/>
+          </linearGradient>
+          <linearGradient id="kitchenGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#12524a"/>
+            <stop offset="1" stop-color="#0e403a"/>
+          </linearGradient>
+          <pattern id="kitchenStripes" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="28" stroke="rgba(255,255,255,.045)" stroke-width="7"/>
+          </pattern>
+          <filter id="ballGlow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- court -->
+        <rect x="62" y="92" width="676" height="316" rx="16" fill="rgba(0,0,0,.38)"/>
+        <rect x="70" y="100" width="660" height="300" rx="6" fill="url(#courtGrad)" stroke="rgba(198,219,255,.66)" stroke-width="3"/>
+
+        <!-- kitchens -->
+        <rect x="297" y="102" width="103" height="296" fill="url(#kitchenGrad)"/>
+        <rect x="400" y="102" width="103" height="296" fill="url(#kitchenGrad)"/>
+        <rect x="297" y="102" width="206" height="296" fill="url(#kitchenStripes)"/>
+
+        <!-- service boxes subtle shading -->
+        <rect x="72" y="102" width="223" height="146" fill="rgba(255,255,255,.015)"/>
+        <rect x="72" y="252" width="223" height="146" fill="rgba(255,255,255,.032)"/>
+        <rect x="505" y="102" width="223" height="146" fill="rgba(255,255,255,.032)"/>
+        <rect x="505" y="252" width="223" height="146" fill="rgba(255,255,255,.015)"/>
+
+        <!-- court lines -->
+        <g stroke="rgba(230,240,255,.88)" stroke-width="3" stroke-linecap="round">
+          <line x1="295" y1="100" x2="295" y2="400"/>
+          <line x1="505" y1="100" x2="505" y2="400"/>
+          <line x1="70" y1="250" x2="295" y2="250"/>
+          <line x1="505" y1="250" x2="730" y2="250"/>
+        </g>
+
+        <!-- kitchen labels -->
+        <text transform="rotate(-90 347 250)" x="347" y="250" class="zone-label" text-anchor="middle">非截击区 · 厨房</text>
+        <text transform="rotate(-90 453 250)" x="453" y="250" class="zone-label" text-anchor="middle">非截击区 · 厨房</text>
+
+        <!-- service box labels -->
+        <text x="182" y="146" class="box-label" text-anchor="middle">发球区</text>
+        <text x="182" y="360" class="box-label" text-anchor="middle">发球区</text>
+        <text x="618" y="146" class="box-label" text-anchor="middle">发球区</text>
+        <text x="618" y="360" class="box-label" text-anchor="middle">发球区</text>
+
+        <!-- target box -->
+        <rect id="targetBox" x="510" y="105" width="215" height="140" rx="8" fill="rgba(217,244,91,.1)" stroke="#d9f45b" stroke-width="2.5" stroke-dasharray="9 7" opacity="0"/>
+        <text id="targetLabel" x="618" y="124" class="target-label" text-anchor="middle" opacity="0">有效发球区</text>
+
+        <!-- serve trajectory -->
+        <path id="servePath" d="" fill="none" stroke="#d9f45b" stroke-width="2.5" stroke-dasharray="8 8" stroke-linecap="round" opacity="0"/>
+        <circle id="landing" cx="0" cy="0" r="12" fill="none" stroke="#d9f45b" stroke-width="2.5" opacity="0"/>
+        <circle id="ball" cx="0" cy="0" r="8" fill="#e9ff86" stroke="#0b1408" stroke-width="2" opacity="0" filter="url(#ballGlow)"/>
+
+        <!-- net -->
+        <line x1="400" y1="90" x2="400" y2="410" stroke="#08111f" stroke-width="11" opacity=".75"/>
+        <line x1="400" y1="90" x2="400" y2="410" stroke="#eaf3ff" stroke-width="4"/>
+        <circle cx="400" cy="90" r="7" fill="#08111f" stroke="#dbe8ff" stroke-width="3"/>
+        <circle cx="400" cy="410" r="7" fill="#08111f" stroke="#dbe8ff" stroke-width="3"/>
+        <rect x="347" y="238" width="106" height="24" rx="12" fill="rgba(7,13,24,.92)" stroke="rgba(255,255,255,.16)"/>
+        <text x="400" y="255" class="net-label" text-anchor="middle">球 网</text>
+
+        <!-- players -->
+        <g id="pA1" class="player" data-team="0" transform="translate(180,325)">
+          <circle class="halo" r="26"/>
+          <circle class="recv-ring" r="26"/>
+          <circle class="body" r="24"/>
+          <text class="num" y="1">A1</text>
+          <g class="role" transform="translate(0,45)">
+            <rect x="-25" y="-11" width="50" height="22" rx="11"/>
+            <text class="role-text" y="1" text-anchor="middle">发球</text>
+          </g>
+        </g>
+        <g id="pA2" class="player" data-team="0" transform="translate(180,175)">
+          <circle class="halo" r="26"/>
+          <circle class="recv-ring" r="26"/>
+          <circle class="body" r="24"/>
+          <text class="num" y="1">A2</text>
+          <g class="role" transform="translate(0,45)">
+            <rect x="-25" y="-11" width="50" height="22" rx="11"/>
+            <text class="role-text" y="1" text-anchor="middle">发球</text>
+          </g>
+        </g>
+        <g id="pB1" class="player" data-team="1" transform="translate(620,175)">
+          <circle class="halo" r="26"/>
+          <circle class="recv-ring" r="26"/>
+          <circle class="body" r="24"/>
+          <text class="num" y="1">B1</text>
+          <g class="role" transform="translate(0,45)">
+            <rect x="-25" y="-11" width="50" height="22" rx="11"/>
+            <text class="role-text" y="1" text-anchor="middle">发球</text>
+          </g>
+        </g>
+        <g id="pB2" class="player" data-team="1" transform="translate(620,325)">
+          <circle class="halo" r="26"/>
+          <circle class="recv-ring" r="26"/>
+          <circle class="body" r="24"/>
+          <text class="num" y="1">B2</text>
+          <g class="role" transform="translate(0,45)">
+            <rect x="-25" y="-11" width="50" height="22" rx="11"/>
+            <text class="role-text" y="1" text-anchor="middle">发球</text>
+          </g>
+        </g>
+      </svg>
+      <button type="button" class="serve-start" id="btnStartServe" aria-label="发球，开始本回合">
+        <span class="serve-start-label">发球</span>
+        <span class="serve-start-sub">点击开始</span>
+      </button>
+      </div>
+
+      <div class="court-actions" aria-label="选择回合胜方">
+        <button type="button" class="btn" id="btnTeamA" title="蓝队赢下本回合">
+          <span class="btn-kicker" id="teamAKicker">蓝队 · 发球方</span>
+          <strong>蓝队赢球</strong>
+          <span class="btn-hint" id="teamAHint">得分 · 继续发球</span>
+          <kbd>1</kbd>
+        </button>
+        <button type="button" class="btn" id="btnTeamB" title="红队赢下本回合">
+          <span class="btn-kicker" id="teamBKicker">红队 · 接发方</span>
+          <strong>红队赢球</strong>
+          <span class="btn-hint" id="teamBHint">不得分 · 换发球</span>
+          <kbd>2</kbd>
+        </button>
+      </div>
+
+      <div class="game-over" id="gameOver">
+        <div class="go-card">
+          <div class="go-eyebrow">GAME OVER</div>
+          <div class="go-title" id="goTitle">蓝队获胜</div>
+          <div class="go-score" id="goScore">11 : 7</div>
+          <button type="button" class="btn" id="btnPlayAgain">再来一局</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SIDE ================= -->
+    <div class="side">
+      <section class="panel score-card">
+        <div class="score-pin">
+        <div class="score-top">
+          <div class="score-tile a" id="teamCardA">
+            <div class="tile-head"><i></i>蓝队</div>
+            <div class="score-number" id="scoreA">0</div>
+            <div class="tile-foot" id="roleA">发球方</div>
+          </div>
+          <div class="score-divider">:</div>
+          <div class="score-tile b" id="teamCardB">
+            <div class="tile-head"><i></i>红队</div>
+            <div class="score-number" id="scoreB">0</div>
+            <div class="tile-foot" id="roleB">接发方</div>
+          </div>
+        </div>
+
+        </div>
+
+        <div class="call-box">
+          <div class="call-text" id="callText">0 – 0 – 2</div>
+          <div class="call-legend" id="callLegend">发球方 · 接发方 · 发球员</div>
+        </div>
+
+        <div class="server-box">
+          <div class="server-pill" id="serverBadge">A1</div>
+          <div class="server-main">
+            <div class="server-title" id="serverName">A1 · 第 2 发球员</div>
+            <div class="server-meta" id="serverMeta">从右场发球 · 斜线发往对角发球区</div>
+          </div>
+          <div class="turn-points" id="turnPoints">本轮 +0</div>
+        </div>
+
+        <div class="rule-note" id="modeNote">
+          <b>发球得分制（常见 11 分）：</b>只有发球方赢下回合才能得分；接发方赢下回合不得分，按双发轮转决定换发或换人。
+        </div>
+
+        <div class="rotation" id="rotation">
+          <div class="rot-item" id="rot1">
+            <span>1</span><b>第 1 发球员</b><small>右场先发</small>
+          </div>
+          <div class="rot-arrow">→</div>
+          <div class="rot-item" id="rot2">
+            <span>2</span><b>第 2 发球员</b><small>搭档接管</small>
+          </div>
+          <div class="rot-arrow">→</div>
+          <div class="rot-item" id="rotOut">
+            <span>↔</span><b>Side Out</b><small>换发球权</small>
+          </div>
+        </div>
+        <div class="rally-note" id="rallyNote">
+          <b>直接得分制（常见 21 分）：</b>固定站位，不叠位、不换左右；每得 1 分换队友发球。
+        </div>
+
+        <div class="court-tools">
+          <button type="button" class="btn ghost" id="btnReplay">重放发球</button>
+          <button type="button" class="btn ghost" id="btnUndo">上一步</button>
+          <button type="button" class="btn ghost" id="btnReset">重新开始</button>
+          <button type="button" class="btn ghost stack-summary-btn" id="btnStackSummary" aria-expanded="false" aria-controls="stackSummary">规则总结</button>
+          <span class="shortcut-hint"><b>1</b>=蓝队 · <b>2</b>=红队 · <span class="stack-hint"><b>S</b> 叠位</span></span>
+        </div>
+      </section>
+
+      <section class="panel log-card">
+        <div class="panel-title">回合记录 <span class="log-count" id="logCount">1</span></div>
+        <div class="log" id="logList"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= RULES DIALOG ================= -->
+  <dialog class="rules-dialog" id="rulesDialog">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">Rule Reference</div>
+        <h2>双打发球与得分要点</h2>
+      </div>
+      <button type="button" class="dialog-close" id="btnCloseRules" aria-label="关闭规则说明">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="rules-head">
+        <h2>发球与轮转</h2>
+        <span>按 2026 年常用规则整理 · 演示用</span>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <div class="num">01 / SERVE</div>
+          <h3>必须斜线发球</h3>
+          <p>从发球方所在半场斜线发往<b>对角发球区</b>，落在厨房区或厨房线上均为失误。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">02 / MOTION</div>
+          <h3>下手发球</h3>
+          <p>挥拍由下向上，击球点<b>低于腰部</b>，拍头不高于手腕；也可使用落地球发球。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">03 / FEET</div>
+          <h3>脚下不越线</h3>
+          <p>击球瞬间至少一只脚在<b>底线后</b>，不得踩底线、中线或边线的延长线。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">04 / BOUNCE</div>
+          <h3>两跳规则</h3>
+          <p>发球和回球都必须先落地，之后才允许截击；发球方不能发球后立刻上网截击。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">05 / KITCHEN</div>
+          <h3>厨房区不可截击</h3>
+          <p>非截击区内不能截击来球，也不能因击球惯性踩入厨房区或踩线。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">06 / ROTATION</div>
+          <h3>双发轮转</h3>
+          <p>每队有 2 名发球员：1 号失误换 2 号，2 号再失误就 <b>Side Out</b>；开局首回合只有 1 名发球员，比分叫 <b>0-0-2</b>。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">07 / POSITION</div>
+          <h3>得分后交换站位</h3>
+          <p>发球方得分后，两人交换左右站位，<b>同一名发球员</b>继续发球；接发方不换位。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">08 / SCORE</div>
+          <h3>11 分 / 21 分制</h3>
+          <p>目标分可选 <b>11 分</b> 或 <b>21 分</b>，都需净胜 2 分；11 分发球得分制只有发球方得分，21 分直接得分制每球都得分，常见 30 分封顶。</p>
+        </div>
+        <div class="rule-card">
+          <div class="num">09 / STACK</div>
+          <h3>叠位站法</h3>
+          <p>叠位固定每名球员的左右场：A2、B2 固定左场，A1、B1 固定右场（左侧可放强侧）。发球者或接发者被迫到非固定侧时，搭档留在固定侧；发球/接发后，发球者或接发者交叉回固定侧，搭档保持原位，<b>左右关系始终不变</b>。<b>开局第一球发球方不叠位。</b></p>
+        </div>
+      </div>
+
+      <div class="compare">
+        <div class="compare-head">
+          <h2>两种计分制对照</h2>
+          <span>切换顶部按钮，可在球场中直接演示</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>项目</th>
+                <th>发球得分制 · Side-Out</th>
+                <th>直接得分制 · Rally</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>谁得分</td>
+                <td>只有发球方赢下回合才得分</td>
+                <td>每个回合的胜者都得 1 分</td>
+              </tr>
+              <tr>
+                <td>比分叫法</td>
+                <td>3 个数字：发球方 – 接发方 – 发球员号</td>
+                <td>2 个数字：发球方 – 接发方</td>
+              </tr>
+              <tr>
+                <td>发球员数量</td>
+                <td>每队 2 名；开局首回合仅 1 名（0-0-2）</td>
+                <td>每队 1 名，没有第二发球员</td>
+              </tr>
+              <tr>
+                <td>发球方赢回合</td>
+                <td>得分，交换站位，同一人继续发球</td>
+                <td>得分，交换站位，同一人继续发球</td>
+              </tr>
+              <tr>
+                <td>接发方赢回合</td>
+                <td>不得分；第 1 发球员失误换第 2 发球员，第 2 发球员失误则 Side Out</td>
+                <td>得 1 分，并取得下一回合发球权</td>
+              </tr>
+              <tr>
+                <td>常见场景</td>
+                <td>传统赛制、官方赛事常用</td>
+                <td>部分赛事与快节奏娱乐局</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dialog-foot">
+        快捷键：<b>1</b> 蓝队赢下回合 · <b>2</b> 红队赢下回合 · <b>S</b> 叠位 · <b>Z</b> 撤销 · <b>R</b> 重新开始
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<div class="rotate-hint" id="rotateHint" role="dialog" aria-modal="true" aria-label="横屏观看提示">
+  <div class="rotate-card">
+    <div class="rotate-icon" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <rect x="12" y="22" width="40" height="24" rx="5" stroke="#d9f45b" stroke-width="3"/>
+        <circle cx="46" cy="34" r="2.2" fill="#d9f45b"/>
+        <path d="M50 14a22 22 0 0 0-36 0" stroke="#8ea2c0" stroke-width="3" stroke-linecap="round"/>
+        <path d="M50 14l-1-7M50 14l-7-1" stroke="#8ea2c0" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <strong>横屏观看，球场更大</strong>
+    <p>把手机横过来，发球、跑位和比分都能在同一屏看清。</p>
+    <button type="button" id="btnContinuePortrait">继续竖屏查看</button>
+  </div>
+</div>
+
+<div class="fs-tip" id="fsTip" role="status">
+  <div><b>iPhone 全屏：</b> Safari 不支持网页隐藏地址栏。点「分享」→「添加到主屏幕」，从主屏幕图标打开即无地址栏，全屏运行。</div>
+  <button type="button" id="fsTipClose">知道了</button>
+</div>
+
+<div class="stack-summary" id="stackSummary" role="dialog" aria-label="叠位规则总结">
+  <div class="ss-head">
+    <b>叠位规则</b>
+    <button type="button" class="ss-close" id="btnStackSummaryClose" aria-label="关闭叠位规则总结">×</button>
+  </div>
+  <p>本队得分为奇数时需要叠位，发球和接发都适用。发球/接发球员走到搭档当前所在的位置完成发球/接发；如果得分为偶数，球员原本就在正确位置强侧，则本球不叠位。</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ---------- constants ----------
+  var COURT = {
+    // server & receiver stand on the baselines
+    backX: [34, 766],
+    // partners stand just outside the kitchen line (net front)
+    kitchenX: [260, 540],
+    topY: 175,
+    bottomY: 325,
+    boxes: {
+      leftTop:     { x1: 70,  x2: 295, y1: 100, y2: 250, cx: 182.5, cy: 175 },
+      leftBottom:  { x1: 70,  x2: 295, y1: 250, y2: 400, cx: 182.5, cy: 325 },
+      rightTop:    { x1: 505, x2: 730, y1: 100, y2: 250, cx: 617.5, cy: 175 },
+      rightBottom: { x1: 505, x2: 730, y1: 250, y2: 400, cx: 617.5, cy: 325 }
+    }
+  };
+
+  var TEAM_A = 0, TEAM_B = 1;
+  var DEFAULT_TARGET = 11;
+  // fixed preferred sides: the left player stays left, the right player stays right
+  var FIXED_SIDE = { A1:'right', A2:'left', B1:'right', B2:'left' };
+  function fixedSideOf(id){ return FIXED_SIDE[id] || 'right'; }
+
+  // ---------- dom ----------
+  var el = {
+    body: document.body,
+    statusLine: document.getElementById('statusLine'),
+    statusText: document.getElementById('statusText'),
+    modeChip: document.getElementById('modeChip'),
+    scoreA: document.getElementById('scoreA'),
+    scoreB: document.getElementById('scoreB'),
+    teamCardA: document.getElementById('teamCardA'),
+    teamCardB: document.getElementById('teamCardB'),
+    roleA: document.getElementById('roleA'),
+    roleB: document.getElementById('roleB'),
+    callText: document.getElementById('callText'),
+    callLegend: document.getElementById('callLegend'),
+    serverBadge: document.getElementById('serverBadge'),
+    serverName: document.getElementById('serverName'),
+    serverMeta: document.getElementById('serverMeta'),
+    turnPoints: document.getElementById('turnPoints'),
+    positionNote: document.getElementById('positionNote'),
+    btnStack: document.getElementById('btnStack'),
+    stackState: document.getElementById('stackState'),
+    btnStackSummary: document.getElementById('btnStackSummary'),
+    stackSummary: document.getElementById('stackSummary'),
+    btnStackSummaryClose: document.getElementById('btnStackSummaryClose'),
+    modeNote: document.getElementById('modeNote'),
+    teamAKicker: document.getElementById('teamAKicker'),
+    teamBKicker: document.getElementById('teamBKicker'),
+    teamAHint: document.getElementById('teamAHint'),
+    teamBHint: document.getElementById('teamBHint'),
+    rot1: document.getElementById('rot1'),
+    rot2: document.getElementById('rot2'),
+    rotOut: document.getElementById('rotOut'),
+    logList: document.getElementById('logList'),
+    logCount: document.getElementById('logCount'),
+    targetBox: document.getElementById('targetBox'),
+    targetLabel: document.getElementById('targetLabel'),
+    servePath: document.getElementById('servePath'),
+    ball: document.getElementById('ball'),
+    landing: document.getElementById('landing'),
+    gameOver: document.getElementById('gameOver'),
+    goTitle: document.getElementById('goTitle'),
+    goScore: document.getElementById('goScore'),
+    btnStartServe: document.getElementById('btnStartServe'),
+    btnContinuePortrait: document.getElementById('btnContinuePortrait'),
+    btnTeamA: document.getElementById('btnTeamA'),
+    btnTeamB: document.getElementById('btnTeamB'),
+    btnReplay: document.getElementById('btnReplay'),
+    btnUndo: document.getElementById('btnUndo'),
+    btnReset: document.getElementById('btnReset'),
+    btnPlayAgain: document.getElementById('btnPlayAgain'),
+    btnRules: document.getElementById('btnRules'),
+    btnFullscreen: document.getElementById('btnFullscreen'),
+    fsTip: document.getElementById('fsTip'),
+    fsTipClose: document.getElementById('fsTipClose'),
+    btnCloseRules: document.getElementById('btnCloseRules'),
+    rulesDialog: document.getElementById('rulesDialog'),
+    modeButtons: Array.prototype.slice.call(document.querySelectorAll('[data-mode]')),
+    targetButtons: Array.prototype.slice.call(document.querySelectorAll('[data-target]')),
+    targetChip: document.getElementById('targetChip'),
+    players: {
+      A1: document.getElementById('pA1'),
+      A2: document.getElementById('pA2'),
+      B1: document.getElementById('pB1'),
+      B2: document.getElementById('pB2')
+    }
+  };
+
+  // ---------- module state ----------
+  var state = null;
+  var stackEnabled = true;
+  var stackPhase = { serve: false, receive: false };
+  var moveDuration = 500;
+  var stackServeTimerId = null;
+  var stackReceiveTimerId = null;
+  var undoStack = [];
+  var playerPos = {};
+  var playerAnims = {};
+  // fixed label sides: A1/B2 below, A2/B1 above, regardless of where they stand
+  var ROLE_ABOVE = { A1: false, A2: true, B1: true, B2: false };
+  var serveTarget = { x: 660, y: 213 };
+  var serveAnimId = null;
+  var landAnimId = null;
+  var serveDone = false;
+  var rallyLive = false;
+
+  // ---------- helpers ----------
+  function teamName(team){ return team === TEAM_A ? '蓝队' : '红队'; }
+  function other(team){ return team === TEAM_A ? TEAM_B : TEAM_A; }
+  function otherSide(side){ return side === 'right' ? 'left' : 'right'; }
+
+  function yForSide(team, side){
+    // team-relative side: right / left
+    // A faces right, so A's right is the viewer's bottom.
+    // B faces left, so B's right is the viewer's top.
+    if (team === TEAM_A) return side === 'right' ? COURT.bottomY : COURT.topY;
+    return side === 'right' ? COURT.topY : COURT.bottomY;
+  }
+
+  function backSpot(team, side){
+    return { x: COURT.backX[team], y: yForSide(team, side) };
+  }
+
+  function kitchenSpot(team, side){
+    return { x: COURT.kitchenX[team], y: yForSide(team, side) };
+  }
+
+  function stackedSpot(team, serverSide, partnerId){
+    // partner stays right next to the server, offset only toward its label side
+    var baseY = yForSide(team, serverSide);
+    var above = !!ROLE_ABOVE[partnerId];
+    return { x: COURT.backX[team], y: baseY + (above ? -52 : 52) };
+  }
+
+  function sideOf(team, playerId){
+    return state.lineup[team][0] === playerId ? 'right' : 'left';
+  }
+
+  function partnerOf(team, playerId){
+    var lu = state.lineup[team];
+    return lu[0] === playerId ? lu[1] : lu[0];
+  }
+
+  function receiverId(){
+    var side = sideOf(state.serving, state.serverId);
+    var opp = other(state.serving);
+    return state.lineup[opp][side === 'right' ? 0 : 1];
+  }
+
+  function targetBoxFor(team, side){
+    if (team === TEAM_A) {
+      return side === 'right' ? COURT.boxes.rightTop : COURT.boxes.rightBottom;
+    }
+    return side === 'right' ? COURT.boxes.leftBottom : COURT.boxes.leftTop;
+  }
+
+  function swapLineup(team){
+    state.lineup[team] = [state.lineup[team][1], state.lineup[team][0]];
+  }
+
+  function scoreText(){
+    var s = state.score[state.serving];
+    var r = state.score[other(state.serving)];
+    if (state.mode === 'sideout') return s + '-' + r + '-' + state.serverNumber;
+    return s + '-' + r;
+  }
+
+  // ---------- state ----------
+  function makeState(mode, targetScore){
+    return {
+      mode: mode,
+      targetScore: targetScore || DEFAULT_TARGET,
+      score: [0, 0],
+      serving: TEAM_A,
+      serverId: 'A1',
+      serverNumber: mode === 'sideout' ? 2 : 1,
+      openingTurn: mode === 'sideout',
+      firstServe: true,
+      lineup: [['A1', 'A2'], ['B1', 'B2']],
+      turnPoints: 0,
+      over: false,
+      winner: null,
+      log: []
+    };
+  }
+
+  function addLog(type, html){
+    state.log.unshift({ type: type, html: html });
+    if (state.log.length > 30) state.log.pop();
+  }
+
+  function initialLog(mode){
+    if (mode === 'sideout') {
+      addLog('start', '比赛开始 · <strong>蓝队</strong>先发球，目标 <strong>' + state.targetScore + ' 分</strong>，比分 <strong>0-0-2</strong>。开局首回合只有一名发球员，失误即换发球权。');
+    } else {
+      addLog('start', '比赛开始 · <strong>蓝队</strong>先发球，目标 <strong>' + state.targetScore + ' 分</strong>，比分 <strong>0-0</strong>。每球得分，没有第二发球员。');
+    }
+  }
+
+  // ---------- undo ----------
+  function pushHistory(){
+    undoStack.push(JSON.stringify({
+      mode: state.mode,
+      targetScore: state.targetScore,
+      score: state.score,
+      serving: state.serving,
+      serverId: state.serverId,
+      serverNumber: state.serverNumber,
+      openingTurn: state.openingTurn,
+      firstServe: state.firstServe,
+      lineup: state.lineup,
+      turnPoints: state.turnPoints,
+      over: state.over,
+      winner: state.winner,
+      log: state.log
+    }));
+    if (undoStack.length > 40) undoStack.shift();
+  }
+
+  function undo(){
+    if (!undoStack.length) return;
+    state = JSON.parse(undoStack.pop());
+    clearStackTimers();
+    stackPhase = { serve: false, receive: false };
+    el.gameOver.classList.remove('show');
+    prepareServe();
+  }
+
+  // ---------- render ----------
+  function render(instantPlayers){
+    var targets = computeTargets();
+    updatePlayers();
+    placePlayers(targets, !!instantPlayers);
+    updateScoreboard();
+    updateStatus();
+    updatePositionNote();
+    updateStackButtons();
+    updateRotation();
+    updateControls();
+    updateTarget();
+    renderLog();
+  }
+
+  function computeTargets(){
+    var out = {};
+    var recv = receiverId();
+    var serverSide = sideOf(state.serving, state.serverId);
+    var recvSide = sideOf(other(state.serving), recv);
+    var serverFixed = fixedSideOf(state.serverId);
+    var recvFixed = fixedSideOf(recv);
+    // only stack when the server/receiver is stuck on their non-preferred side (side-out scoring only)
+    var stacking = stackEnabled && state.mode === 'sideout';
+    var serveStackActive = stacking && !state.firstServe && serverFixed !== serverSide;
+    var receiveStackActive = stacking && recvFixed !== recvSide;
+    for (var team = 0; team < 2; team++) {
+      for (var i = 0; i < 2; i++) {
+        var id = state.lineup[team][i];
+        var side = i === 0 ? 'right' : 'left';
+        var spot;
+        if (id === state.serverId) {
+          // server is forced to serve from the current side, then crosses back to the fixed side
+          spot = (serveStackActive && stackPhase.serve)
+            ? backSpot(team, serverFixed)
+            : backSpot(team, serverSide);
+        } else if (id === recv) {
+          // receiver returns, then crosses back to the fixed side
+          spot = (receiveStackActive && stackPhase.receive)
+            ? kitchenSpot(team, recvFixed)
+            : backSpot(team, recvSide);
+        } else if (team === state.serving) {
+          // serving partner stays on the fixed side; only the server crosses
+          spot = serveStackActive
+            ? stackedSpot(team, serverSide, id)
+            : backSpot(team, side);
+        } else {
+          // receiving partner stays on the fixed side; only the receiver crosses
+          spot = receiveStackActive
+            ? kitchenSpot(team, recvSide)
+            : kitchenSpot(team, side);
+        }
+        out[id] = { x: spot.x, y: spot.y, team: team };
+      }
+    }
+    return out;
+  }
+
+  function placePlayers(targets, instant){
+    Object.keys(targets).forEach(function(id){
+      var node = el.players[id];
+      if (!node) return;
+      var to = targets[id];
+      // fixed label side by player: A1/B2 always below, A2/B1 always above
+      var role = node.querySelector('.role');
+      if (role) role.setAttribute('transform', 'translate(0,' + (ROLE_ABOVE[id] ? -42 : 45) + ')');
+      if (playerAnims[id]) {
+        cancelAnimationFrame(playerAnims[id]);
+        playerAnims[id] = null;
+      }
+      if (instant || !playerPos[id]) {
+        playerPos[id] = { x: to.x, y: to.y };
+        node.setAttribute('transform', 'translate(' + to.x + ',' + to.y + ')');
+        return;
+      }
+      var from = { x: playerPos[id].x, y: playerPos[id].y };
+      if (Math.abs(from.x - to.x) < 0.5 && Math.abs(from.y - to.y) < 0.5) return;
+      var start = performance.now();
+      var dur = moveDuration || 500;
+      function tick(now){
+        var t = Math.min(1, (now - start) / dur);
+        var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        var x = from.x + (to.x - from.x) * e;
+        var y = from.y + (to.y - from.y) * e;
+        node.setAttribute('transform', 'translate(' + x + ',' + y + ')');
+        playerPos[id] = { x: x, y: y };
+        if (t < 1) {
+          playerAnims[id] = requestAnimationFrame(tick);
+        } else {
+          playerPos[id] = { x: to.x, y: to.y };
+          playerAnims[id] = null;
+        }
+      }
+      playerAnims[id] = requestAnimationFrame(tick);
+    });
+  }
+
+  function updatePlayers(){
+    var recv = state.over ? null : receiverId();
+    var recvSide = recv ? sideOf(other(state.serving), recv) : null;
+    var serverSide = sideOf(state.serving, state.serverId);
+    var stacking = !state.over && stackEnabled && state.mode === 'sideout';
+    var serveStackActive = stacking && !state.firstServe && fixedSideOf(state.serverId) !== serverSide;
+    var receiveStackActive = stacking && recv && fixedSideOf(recv) !== recvSide;
+    for (var team = 0; team < 2; team++) {
+      state.lineup[team].forEach(function(id, i){
+        var node = el.players[id];
+        if (!node) return;
+        var isServer = !state.over && id === state.serverId;
+        var isReceiver = !state.over && id === recv;
+        var isServingPartner = !state.over && !isServer && !isReceiver && team === state.serving;
+        var isFront = !state.over && !isServer && !isReceiver && team !== state.serving;
+        node.classList.toggle('is-server', isServer);
+        node.classList.toggle('is-receiver', isReceiver);
+        node.classList.toggle('is-front', isServingPartner || isFront);
+        var serveStacked = isServingPartner && serveStackActive && !stackPhase.serve;
+        var receiveStacked = isFront && receiveStackActive && !stackPhase.receive;
+        var roleText = node.querySelector('.role-text');
+        if (roleText) {
+          roleText.textContent = isServer ? '发球'
+            : (isReceiver ? '接发'
+            : (isServingPartner ? (serveStacked ? '叠位' : '后场')
+            : (isFront ? (receiveStacked ? '叠位' : '网前') : '')));
+        }
+      });
+    }
+  }
+
+  function updateScoreboard(){
+    var sA = state.score[TEAM_A];
+    var sB = state.score[TEAM_B];
+    el.scoreA.textContent = sA;
+    el.scoreB.textContent = sB;
+
+    el.teamCardA.classList.toggle('serving', state.over ? state.winner === TEAM_A : state.serving === TEAM_A);
+    el.teamCardB.classList.toggle('serving', state.over ? state.winner === TEAM_B : state.serving === TEAM_B);
+    el.roleA.textContent = state.over ? (state.winner === TEAM_A ? '获胜' : '比赛结束') : (state.serving === TEAM_A ? '发球方' : '接发方');
+    el.roleB.textContent = state.over ? (state.winner === TEAM_B ? '获胜' : '比赛结束') : (state.serving === TEAM_B ? '发球方' : '接发方');
+
+    if (state.mode === 'sideout') {
+      el.callText.textContent = state.score[state.serving] + ' – ' + state.score[other(state.serving)] + ' – ' + state.serverNumber;
+      el.callLegend.textContent = '发球方 · 接发方 · 发球员';
+    } else {
+      el.callText.textContent = state.score[state.serving] + ' – ' + state.score[other(state.serving)];
+      el.callLegend.textContent = '发球方 · 接发方';
+    }
+
+    var side = sideOf(state.serving, state.serverId);
+    el.serverBadge.textContent = state.serverId;
+    el.serverBadge.style.background = state.serving === TEAM_A ? 'var(--a)' : 'var(--b)';
+    el.serverBadge.style.color = '#fff';
+    el.serverBadge.style.boxShadow = '0 0 0 4px ' + (state.serving === TEAM_A ? 'rgba(77,141,255,.16)' : 'rgba(255,92,108,.16)');
+
+    if (state.over) {
+      el.serverName.textContent = '比赛结束';
+      el.serverMeta.textContent = teamName(state.winner) + ' 获胜';
+    } else if (state.mode === 'sideout') {
+      el.serverName.textContent = state.serverId + ' · 第 ' + state.serverNumber + ' 发球员' + (state.openingTurn ? '（开局特例）' : '');
+      el.serverMeta.textContent = teamName(state.serving) + ' · 从' + (side === 'right' ? '右' : '左') + '场发球 · 斜线发往对角发球区';
+    } else {
+      el.serverName.textContent = state.serverId + ' · 发球员';
+      el.serverMeta.textContent = teamName(state.serving) + ' · 从' + (side === 'right' ? '右' : '左') + '场发球 · 每球得分制';
+    }
+
+    if (state.mode === 'sideout') {
+      el.turnPoints.style.display = '';
+      el.turnPoints.textContent = '本轮 +' + state.turnPoints;
+    } else {
+      el.turnPoints.style.display = 'none';
+    }
+
+    var aServing = state.serving === TEAM_A;
+    el.teamAKicker.textContent = '蓝队 · ' + (state.over ? '结束' : (aServing ? '发球方' : '接发方'));
+    el.teamBKicker.textContent = '红队 · ' + (state.over ? '结束' : (aServing ? '接发方' : '发球方'));
+    if (state.mode === 'sideout') {
+      el.modeChip.textContent = '发球得分制';
+      el.modeNote.innerHTML = '<b>发球得分制：</b>只有发球方赢下回合才能得分；接发方赢下回合不得分，按双发轮转决定换发或换人。';
+      el.teamAHint.textContent = state.over ? '' : (aServing ? '得分 · 继续发球' : '不得分 · 争发球权');
+      el.teamBHint.textContent = state.over ? '' : (aServing ? '不得分 · 争发球权' : '得分 · 继续发球');
+    } else {
+      el.modeChip.textContent = '直接得分制';
+      el.modeNote.innerHTML = '<b>直接得分制：</b>每球得 1 分并取得发球权；固定站位，得分方换队友发球。';
+      el.teamAHint.textContent = state.over ? '' : (aServing ? '得分 · 继续发球' : '得分 · 取得发球权');
+      el.teamBHint.textContent = state.over ? '' : (aServing ? '得分 · 取得发球权' : '得分 · 继续发球');
+    }
+    el.btnTeamA.classList.toggle('is-serving', !state.over && aServing);
+    el.btnTeamB.classList.toggle('is-serving', !state.over && !aServing);
+
+    el.body.classList.toggle('rally-mode', state.mode === 'rally');
+  }
+
+  function updateStatus(){
+    if (state.over) {
+      el.statusText.textContent = '比赛结束 · ' + teamName(state.winner) + '获胜';
+      el.statusLine.classList.add('over');
+      return;
+    }
+    el.statusLine.classList.remove('over');
+    var side = sideOf(state.serving, state.serverId);
+    var lead = rallyLive ? '发球 · ' : '准备发球 · ';
+    if (state.mode === 'sideout') {
+      el.statusText.textContent = teamName(state.serving) + lead + state.serverId +
+        '（第 ' + state.serverNumber + ' 发球员）· 从' + (side === 'right' ? '右' : '左') + '场斜线发球';
+    } else {
+      el.statusText.textContent = teamName(state.serving) + lead + state.serverId +
+        ' · 从' + (side === 'right' ? '右' : '左') + '场发球 · 每球得分';
+    }
+  }
+
+  function updateRotation(){
+    if (state.mode !== 'sideout') return;
+    el.rot1.classList.toggle('active', !state.over && state.serverNumber === 1);
+    el.rot2.classList.toggle('active', !state.over && state.serverNumber === 2);
+    var rot2Small = el.rot2.querySelector('small');
+    if (rot2Small) rot2Small.textContent = state.openingTurn ? '开局单发' : '搭档接管';
+    el.rotOut.classList.remove('active');
+  }
+
+  function updateControls(){
+    var disabled = state.over || !rallyLive;
+    el.btnTeamA.disabled = disabled;
+    el.btnTeamB.disabled = disabled;
+    el.btnUndo.disabled = undoStack.length === 0;
+    el.btnReplay.disabled = state.over;
+    if (el.btnStartServe) {
+      el.btnStartServe.disabled = state.over;
+      el.btnStartServe.classList.toggle('is-hidden', rallyLive || state.over);
+    }
+  }
+
+  function updatePositionNote(){
+    if (!el.positionNote) return;
+    var stacking = stackEnabled && state.mode === 'sideout';
+    el.positionNote.classList.toggle('stack-on', stacking);
+    var text;
+    if (state.mode === 'rally') {
+      text = '<b>固定站位：</b>不换左右、不叠位；每得 1 分换队友发球。';
+    } else if (!stackEnabled) {
+      text = '<b>标准站位：</b>发球方两人守底线；接发方一人底线、一人网前。';
+    } else if (state.firstServe) {
+      text = '<b>固定场：</b>A2/B2 左，A1/B1 右；首球发球方不叠位，接发按需。';
+    } else if (stackPhase.serve || stackPhase.receive) {
+      text = '<b>跑位：</b>非固定侧者交叉回固定场，搭档不动，左右关系不变。';
+    } else {
+      text = '<b>叠位：</b>A2/B2 固定左，A1/B1 固定右；非固定侧才叠位。';
+    }
+    el.positionNote.innerHTML = text;
+  }
+
+  function updateStackButtons(){
+    if (!el.btnStack || !state) return;
+    el.btnStack.setAttribute('aria-pressed', stackEnabled ? 'true' : 'false');
+    el.stackState.textContent = stackEnabled ? '开' : '关';
+    document.body.classList.toggle('stack-on', stackEnabled);
+    if (!stackEnabled || state.mode === 'rally') {
+      if (el.stackSummary) el.stackSummary.classList.remove('show');
+      if (el.btnStackSummary) el.btnStackSummary.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function toggleStack(){
+    if (state && state.mode === 'rally') return;
+    stackEnabled = !stackEnabled;
+    clearStackTimers();
+    stackPhase = { serve: false, receive: false };
+    updateStackButtons();
+    prepareServe();
+  }
+
+  function updateTarget(){
+    if (state.over || serveDone) {
+      el.targetBox.style.opacity = 0;
+      el.targetLabel.style.opacity = 0;
+      return;
+    }
+    var side = sideOf(state.serving, state.serverId);
+    var box = targetBoxFor(state.serving, side);
+    el.targetBox.setAttribute('x', box.x1 + 5);
+    el.targetBox.setAttribute('y', box.y1 + 5);
+    el.targetBox.setAttribute('width', box.x2 - box.x1 - 10);
+    el.targetBox.setAttribute('height', box.y2 - box.y1 - 10);
+    el.targetBox.style.opacity = 1;
+    el.targetLabel.setAttribute('x', box.cx);
+    el.targetLabel.setAttribute('y', box.y1 === 100 ? box.y1 + 24 : box.y2 - 12);
+    el.targetLabel.style.opacity = 1;
+    serveTarget = {
+      x: state.serving === TEAM_A ? box.x2 - 70 : box.x1 + 70,
+      y: box.cy + (box.y1 === 100 ? 38 : -38)
+    };
+  }
+
+  function renderLog(){
+    el.logList.innerHTML = state.log.slice(0, 12).map(function(item){
+      return '<div class="log-item ' + item.type + '"><span class="log-dot"></span><div>' + item.html + '</div></div>';
+    }).join('');
+    el.logCount.textContent = state.log.length;
+  }
+
+  // ---------- serve animation ----------
+  function clearStackTimers(){
+    clearTimeout(stackServeTimerId);
+    clearTimeout(stackReceiveTimerId);
+    stackServeTimerId = null;
+    stackReceiveTimerId = null;
+  }
+
+  function resetStackPhase(instant){
+    var had = stackPhase.serve || stackPhase.receive;
+    stackPhase = { serve: false, receive: false };
+    if (had && instant) render(true);
+  }
+
+  function prepareServe(){
+    if (!state) return;
+    if (serveAnimId) cancelAnimationFrame(serveAnimId);
+    if (landAnimId) cancelAnimationFrame(landAnimId);
+    clearStackTimers();
+    stackPhase = { serve: false, receive: false };
+    serveDone = false;
+    rallyLive = false;
+    el.servePath.style.opacity = 0;
+    el.ball.style.opacity = 0;
+    el.landing.style.opacity = 0;
+    updateTarget();
+    render(false);
+  }
+
+  function playServe(){
+    if (state.over) return;
+    if (serveAnimId) cancelAnimationFrame(serveAnimId);
+    if (landAnimId) cancelAnimationFrame(landAnimId);
+    clearStackTimers();
+    serveDone = false;
+    rallyLive = true;
+    resetStackPhase(true);
+    updateTarget();
+    updateControls();
+    updateStatus();
+
+    var targets = computeTargets();
+    var start = targets[state.serverId] || { x: 180, y: 325 };
+    var sx = start.x + (state.serving === TEAM_A ? 30 : -30);
+    var sy = start.y;
+    var ex = serveTarget.x;
+    var ey = serveTarget.y;
+    var dx = ex - sx;
+    var dy = ey - sy;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var cx = (sx + ex) / 2 - (dy / len) * 22;
+    var cy = (sy + ey) / 2 + (dx / len) * 22;
+
+    el.servePath.setAttribute('d', 'M' + sx + ',' + sy + ' Q' + cx + ',' + cy + ' ' + ex + ',' + ey);
+    el.servePath.style.opacity = 0.55;
+    el.ball.setAttribute('cx', sx);
+    el.ball.setAttribute('cy', sy);
+    el.ball.style.opacity = 1;
+    el.landing.style.opacity = 0;
+    el.landing.setAttribute('r', 8);
+
+    var dur = 900;
+    var t0 = performance.now();
+
+    function step(now){
+      var t = Math.min(1, (now - t0) / dur);
+      var e = 1 - Math.pow(1 - t, 3);
+      var mt = 1 - e;
+      var x = mt * mt * sx + 2 * mt * e * cx + e * e * ex;
+      var y = mt * mt * sy + 2 * mt * e * cy + e * e * ey;
+      el.ball.setAttribute('cx', x);
+      el.ball.setAttribute('cy', y);
+      if (t < 1) {
+        serveAnimId = requestAnimationFrame(step);
+      } else {
+        el.ball.style.opacity = 0;
+        el.landing.setAttribute('cx', ex);
+        el.landing.setAttribute('cy', ey);
+        el.landing.style.opacity = 1;
+        var l0 = performance.now();
+        function land(now2){
+          var lt = Math.min(1, (now2 - l0) / 600);
+          el.landing.setAttribute('r', 8 + lt * 26);
+          el.landing.style.opacity = 1 - lt;
+          if (lt < 1) {
+            landAnimId = requestAnimationFrame(land);
+          } else {
+            el.landing.style.opacity = 0;
+            el.servePath.style.opacity = 0;
+            serveDone = true;
+            updateTarget();
+          }
+        }
+        landAnimId = requestAnimationFrame(land);
+      }
+    }
+    serveAnimId = requestAnimationFrame(step);
+
+    var serverSide = sideOf(state.serving, state.serverId);
+    var stacking = stackEnabled && state.mode === 'sideout';
+    var serveStackActive = stacking && !state.firstServe && fixedSideOf(state.serverId) !== serverSide;
+    if (serveStackActive) {
+      stackServeTimerId = setTimeout(function(){
+        if (state.over || !stackEnabled || state.firstServe) return;
+        if (fixedSideOf(state.serverId) === sideOf(state.serving, state.serverId)) return;
+        stackPhase.serve = true;
+        var prev = moveDuration;
+        moveDuration = 850;
+        render(false);
+        moveDuration = prev;
+      }, 250);
+    }
+    var recv = receiverId();
+    var recvSide = sideOf(other(state.serving), recv);
+    var receiveStackActive = stacking && fixedSideOf(recv) !== recvSide;
+    if (receiveStackActive) {
+      stackReceiveTimerId = setTimeout(function(){
+        if (state.over || !stackEnabled) return;
+        var r = receiverId();
+        if (fixedSideOf(r) === sideOf(other(state.serving), r)) return;
+        stackPhase.receive = true;
+        var prev = moveDuration;
+        moveDuration = 750;
+        render(false);
+        moveDuration = prev;
+      }, 1150);
+    }
+  }
+
+  // ---------- actions ----------
+  function checkGameOver(team){
+    var s = state.score[team];
+    var o = state.score[other(team)];
+    if (s >= state.targetScore && s - o >= 2) {
+      state.over = true;
+      state.winner = team;
+      if (serveAnimId) cancelAnimationFrame(serveAnimId);
+      if (landAnimId) cancelAnimationFrame(landAnimId);
+      clearStackTimers();
+      stackPhase = { serve: false, receive: false };
+      el.servePath.style.opacity = 0;
+      el.ball.style.opacity = 0;
+      el.landing.style.opacity = 0;
+      addLog('game', '比赛结束 · <strong>' + teamName(team) + '</strong>以 <strong>' + s + '-' + o + '</strong> 获胜');
+      el.goTitle.textContent = teamName(team) + '获胜';
+      el.goScore.textContent = s + ' : ' + o;
+      el.gameOver.classList.add('show');
+      return true;
+    }
+    return false;
+  }
+
+  function afterAction(){
+    if (state.over) { render(false); return; }
+    prepareServe();
+  }
+
+  function teamWins(team){
+    if (state.over || !rallyLive) return;
+    if (team === state.serving) servingTeamWins();
+    else receivingTeamWins();
+  }
+
+  function servingTeamWins(){
+    if (state.over) return;
+    pushHistory();
+    clearStackTimers();
+    stackPhase = { serve: false, receive: false };
+    state.firstServe = false;
+    var team = state.serving;
+    state.score[team] += 1;
+    state.turnPoints += 1;
+    var side;
+    if (state.mode === 'sideout') {
+      swapLineup(team);
+      side = sideOf(team, state.serverId);
+      addLog('point', '<strong>' + teamName(team) + '</strong>发球方赢下回合 → 得分 <strong>' + scoreText() + '</strong>；两人交换站位，<strong>' + state.serverId + '</strong> 继续从' + (side === 'right' ? '右' : '左') + '场发球');
+    } else {
+      // rally scoring: positions stay fixed; the serve alternates to the partner after each won rally
+      state.serverId = state.lineup[team][state.score[team] % 2 === 0 ? 0 : 1];
+      side = sideOf(team, state.serverId);
+      addLog('point', '<strong>' + teamName(team) + '</strong>赢下回合 → 得分 <strong>' + scoreText() + '</strong>；固定站位，换队友 <strong>' + state.serverId + '</strong> 从' + (side === 'right' ? '右' : '左') + '场发球');
+    }
+    checkGameOver(team);
+    afterAction();
+  }
+
+  function receivingTeamWins(){
+    if (state.over) return;
+    pushHistory();
+    clearStackTimers();
+    stackPhase = { serve: false, receive: false };
+    state.firstServe = false;
+
+    if (state.mode === 'rally') {
+      var team = other(state.serving);
+      state.score[team] += 1;
+      state.serving = team;
+      // fixed positions: the server is picked by score parity, so the two teammates take turns serving
+      state.serverId = state.lineup[team][state.score[team] % 2 === 0 ? 0 : 1];
+      state.serverNumber = 1;
+      state.turnPoints = 0;
+      var newSide = sideOf(team, state.serverId);
+      addLog('sideout', '<strong>' + teamName(team) + '</strong>赢下回合 → 得分 <strong>' + scoreText() + '</strong>，取得发球权；固定站位，<strong>' + state.serverId + '</strong> 从' + (newSide === 'right' ? '右' : '左') + '场发球');
+      checkGameOver(team);
+    } else {
+      if (state.openingTurn || state.serverNumber === 2) {
+        var oldTeam = state.serving;
+        var label = state.openingTurn ? '开局单发球员' : '第二发球员';
+        state.serving = other(state.serving);
+        state.serverNumber = 1;
+        state.openingTurn = false;
+        state.serverId = state.lineup[state.serving][0];
+        state.turnPoints = 0;
+        addLog('sideout', '<strong>' + teamName(oldTeam) + '</strong>' + label + '失误 → <strong>换发球权（Side Out）</strong>；<strong>' + teamName(state.serving) + ' ' + state.serverId + '</strong> 发球，比分 <strong>' + scoreText() + '</strong>');
+      } else {
+        state.serverNumber = 2;
+        state.serverId = partnerOf(state.serving, state.serverId);
+        addLog('fault', '<strong>' + teamName(state.serving) + '</strong>第一发球员失误 → <strong>第二发球员 ' + state.serverId + '</strong> 接管发球（比分不变 <strong>' + scoreText() + '</strong>）');
+      }
+    }
+    afterAction();
+  }
+
+  // ---------- game lifecycle ----------
+  function startNewGame(mode, message, targetScore){
+    if (serveAnimId) cancelAnimationFrame(serveAnimId);
+    if (landAnimId) cancelAnimationFrame(landAnimId);
+    clearStackTimers();
+    stackPhase = { serve: false, receive: false };
+    // first ball of a new game starts with standard positions; keep the stack switch as-is
+    undoStack = [];
+    playerPos = {};
+    var target = targetScore || (state && state.targetScore) || 11;
+    state = makeState(mode, target);
+    initialLog(mode);
+    if (message) addLog('mode', message);
+    el.gameOver.classList.remove('show');
+    updateModeButtons();
+    updateTargetButtons();
+    prepareServe();
+  }
+
+  function updateModeButtons(){
+    el.modeButtons.forEach(function(btn){
+      btn.classList.toggle('active', btn.getAttribute('data-mode') === state.mode);
+    });
+  }
+
+  function updateTargetButtons(){
+    el.targetButtons.forEach(function(btn){
+      btn.classList.toggle('active', Number(btn.getAttribute('data-target')) === state.targetScore);
+    });
+    if (el.targetChip) el.targetChip.textContent = state.targetScore + ' 分';
+  }
+
+  function openRules(){
+    if (!el.rulesDialog || el.rulesDialog.open) return;
+    el.rulesDialog.showModal();
+    el.body.classList.add('modal-open');
+  }
+
+  function closeRules(){
+    if (el.rulesDialog && el.rulesDialog.open) el.rulesDialog.close();
+  }
+
+  // ---------- fullscreen ----------
+  var fsTipTimer = null;
+  function isFullscreen(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function updateFullscreenButton(){
+    if (el.btnFullscreen) el.btnFullscreen.textContent = isFullscreen() ? '退出全屏' : '全屏';
+  }
+  function showFullscreenTip(){
+    if (!el.fsTip) return;
+    el.fsTip.classList.add('show');
+    clearTimeout(fsTipTimer);
+    fsTipTimer = setTimeout(function(){ el.fsTip.classList.remove('show'); }, 9000);
+  }
+  function toggleFullscreen(){
+    if (isFullscreen()) {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) {
+        var p = exit.call(document);
+        if (p && p.catch) p.catch(showFullscreenTip);
+      }
+      return;
+    }
+    var root = document.documentElement;
+    var request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!request) { showFullscreenTip(); return; }
+    var result = request.call(root);
+    if (result && result.catch) result.catch(showFullscreenTip);
+    updateFullscreenButton();
+  }
+
+  // ---------- events ----------
+  if (el.btnFullscreen) el.btnFullscreen.addEventListener('click', toggleFullscreen);
+  if (el.fsTipClose) el.fsTipClose.addEventListener('click', function(){ el.fsTip.classList.remove('show'); });
+  document.addEventListener('fullscreenchange', updateFullscreenButton);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+  el.btnStartServe.addEventListener('click', playServe);
+  el.btnTeamA.addEventListener('click', function(){ teamWins(TEAM_A); });
+  el.btnTeamB.addEventListener('click', function(){ teamWins(TEAM_B); });
+  el.btnReplay.addEventListener('click', playServe);
+  el.btnUndo.addEventListener('click', undo);
+  el.btnReset.addEventListener('click', function(){
+    startNewGame(state.mode, '比赛重新开始 · 当前赛制：' + (state.mode === 'sideout' ? '发球得分制' : '直接得分制'));
+  });
+  el.btnPlayAgain.addEventListener('click', function(){
+    startNewGame(state.mode, '新的一局开始');
+  });
+
+  el.btnStack.addEventListener('click', toggleStack);
+  if (el.btnStackSummary) el.btnStackSummary.addEventListener('click', function(){
+    var open = el.stackSummary.classList.toggle('show');
+    el.btnStackSummary.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  if (el.btnStackSummaryClose) el.btnStackSummaryClose.addEventListener('click', function(){
+    el.stackSummary.classList.remove('show');
+    el.btnStackSummary.setAttribute('aria-expanded', 'false');
+  });
+  el.btnRules.addEventListener('click', openRules);
+  el.btnCloseRules.addEventListener('click', closeRules);
+  el.rulesDialog.addEventListener('click', function(e){
+    if (e.target === el.rulesDialog) closeRules();
+  });
+  el.rulesDialog.addEventListener('close', function(){
+    el.body.classList.remove('modal-open');
+  });
+
+  el.modeButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var mode = btn.getAttribute('data-mode');
+      if (!state || mode === state.mode) return;
+      startNewGame(mode, '已切换到<strong>' + (mode === 'sideout' ? '发球得分制' : '直接得分制') + '</strong>，比赛重新开始', state.targetScore);
+    });
+  });
+
+  el.targetButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = Number(btn.getAttribute('data-target'));
+      if (!state || target === state.targetScore) return;
+      startNewGame(state.mode, '目标分已改为 <strong>' + target + ' 分</strong>，比赛重新开始', target);
+    });
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.repeat) return;
+    if (el.rulesDialog && el.rulesDialog.open) return;
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key === '1') { e.preventDefault(); teamWins(TEAM_A); }
+    else if (e.key === '2') { e.preventDefault(); teamWins(TEAM_B); }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); if (state.mode === 'sideout') toggleStack(); }
+    else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undo(); }
+    else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      startNewGame(state.mode, '比赛重新开始 · 当前赛制：' + (state.mode === 'sideout' ? '发球得分制' : '直接得分制'));
+    }
+  });
+
+  // ---------- init ----------
+  try{
+    if (sessionStorage.getItem('pb_portrait_dismissed') === '1') document.body.classList.add('portrait-dismissed');
+  }catch(e){}
+  if (el.btnContinuePortrait) {
+    el.btnContinuePortrait.addEventListener('click', function(){
+      document.body.classList.add('portrait-dismissed');
+      try{ sessionStorage.setItem('pb_portrait_dismissed', '1'); }catch(e){}
+    });
+  }
+  startNewGame('sideout', null, DEFAULT_TARGET);
+})();
+</script>
+</body>
+</html>

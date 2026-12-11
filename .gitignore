@@ -1,0 +1,43 @@
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# build output
+dist/
+build/
+.expo/
+.expo-shared/
+web-build/
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# local databases
+apps/api/data/*.db
+apps/api/data/*.db-*
+
+# logs / cache
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.turbo/
+.cache/
+
+# testing
+coverage/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# local caches / provided uploads
+.pnpm-store/
+.uploads/
+.screenshots/

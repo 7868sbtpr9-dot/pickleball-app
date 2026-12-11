@@ -1,0 +1,27 @@
+{
+  "name": "@pickleball/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure business logic for the Pickleball app: domain types, scheduling, scoring, standings, rating, training recommendation. Framework-agnostic and fully unit-testable.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "src"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}
